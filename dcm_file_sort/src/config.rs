@@ -113,3 +113,24 @@ impl TryFrom<Cli> for Config {
         Ok(config)
     }
 }
+
+pub fn create_sample_config<P>(p: P) -> crate::Result<()>
+where
+    P: AsRef<std::path::Path>,
+{
+    let config = Config {
+        paths: Paths {
+            input_dir: PathBuf::from("input"),
+            output_dir: PathBuf::from("output"),
+            unknown_dir: PathBuf::from("unknown"),
+        },
+        path_gens: PathGenerators {
+            dicom: DicomPathGeneratorType::Uzg,
+        },
+        other: Default::default(),
+    };
+    let p = p.as_ref();
+    let config_content = toml::to_string_pretty(&config)?;
+    std::fs::write(p, config_content)?;
+    Ok(())
+}

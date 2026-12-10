@@ -47,34 +47,49 @@ impl Display for DicomPathGeneratorType {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize)]
+    struct TestConfig {
+        path_generator: DicomPathGeneratorType,
+    }
 
     #[test]
     fn test_serialize_path_generator_type() {
         assert_eq!(
-            serde_json::to_string(&DicomPathGeneratorType::Default).unwrap(),
-            "\"dicom_default\""
+            toml::to_string(&TestConfig {
+                path_generator: DicomPathGeneratorType::Default,
+            })
+            .unwrap(),
+            "path_generator = \"dicom_default\"\n"
         );
         assert_eq!(
-            serde_json::to_string(&DicomPathGeneratorType::Uzg).unwrap(),
-            "\"dicom_uzg\""
+            toml::to_string(&TestConfig {
+                path_generator: DicomPathGeneratorType::Uzg,
+            })
+            .unwrap(),
+            "path_generator = \"dicom_uzg\"\n"
         );
     }
 
     #[test]
     fn test_deserialize_path_generator_type() {
         assert_eq!(
-            serde_json::from_str::<DicomPathGeneratorType>("\"dicom_default\"").unwrap(),
-            DicomPathGeneratorType::Default
+            toml::from_str::<TestConfig>("path_generator = \"dicom_default\"")
+                .unwrap()
+                .path_generator,
+            DicomPathGeneratorType::Default,
         );
         assert_eq!(
-            serde_json::from_str::<DicomPathGeneratorType>("\"dicom_uzg\"").unwrap(),
-            DicomPathGeneratorType::Uzg
+            toml::from_str::<TestConfig>("path_generator = \"dicom_uzg\"")
+                .unwrap()
+                .path_generator,
+            DicomPathGeneratorType::Uzg,
         );
     }
 
     #[test]
     fn test_deserialize_invalid_path_generator_type() {
-        assert!(serde_json::from_str::<DicomPathGeneratorType>("\"invalid\"").is_err());
+        assert!(toml::from_str::<TestConfig>("path_generator = \"invalid\"").is_err());
     }
 }

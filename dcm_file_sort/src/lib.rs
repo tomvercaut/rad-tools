@@ -1,13 +1,12 @@
 mod cli;
 mod config;
 pub mod path_gen;
-pub mod service;
 use crate::Error::BinaryFilesNotIdentical;
 use crate::path_gen::{
     DicomDirPathGeneratorFactory, SortedDirPathGenerator, SortedPathGeneratorError,
 };
 pub use cli::Cli;
-pub use config::Config;
+pub use config::{Config, create_sample_config};
 #[allow(unused_imports)]
 use dicom_core::chrono::Datelike;
 use dicom_core::chrono::NaiveDate;
@@ -65,8 +64,10 @@ pub enum Error {
     DefaultUniqueUniqueFilePath(#[from] DefaultUniquePathError),
     #[error("Error while generating a file/directory path.")]
     PathGenerator(#[from] SortedPathGeneratorError),
-    #[error("An error occurred while parsing JSON data: {0}")]
-    SerdeJsonError(#[from] serde_json::Error),
+    #[error("An error occurred while parsing TOML data: {0}")]
+    TomlDeserializeError(#[from] toml::de::Error),
+    #[error("An error occurred while parsing TOML data: {0}")]
+    TomlSerializeError(#[from] toml::ser::Error),
     #[error("PathGeneratorType can't be created from String value.")]
     InvalidFromStrToPathGeneratorType,
     #[error("Two files not identical on a binary level.")]
