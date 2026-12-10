@@ -13,9 +13,8 @@ dicom-dictionary-std.workspace = true
 clap.workspace = true
 walkdir.workspace = true
 tracing.workspace = true
-tracing-subscriber.workspace = true
 thiserror.workspace = true
-rad-tools-common = {path = "../common"}
+rad-tools-core = {path = "../core"}
 
 [[bin]]
 name = "dcm_sort"

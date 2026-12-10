@@ -5,3 +5,9 @@ description = "Core and shared functionality in the rad-tools project."
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
+
+[dependencies]
+tracing.workspace = true
+tracing-subscriber.workspace = true
+thiserror.workspace = true
+dicom-object.workspace = true
