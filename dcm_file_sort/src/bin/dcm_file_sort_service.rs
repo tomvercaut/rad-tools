@@ -1,7 +1,7 @@
-use rad_tools_dcm_file_sort::{ServiceState, create_sample_config, run_service};
+use rad_tools_dcm_file_sort::{ServiceState, create_sample_configs, run_service};
 use std::sync::Arc;
 use std::thread;
-use tracing::{debug, error, info, trace};
+use tracing::{debug, error, info};
 use windows_services::Command;
 
 #[cfg(windows)]
@@ -13,9 +13,9 @@ fn main() {
         .to_path_buf();
     let config_path = config_dir.join("config.toml");
     if !config_path.exists() {
-        create_sample_config(&config_path).expect("Failed to create a sample configuration file");
+        create_sample_configs(&config_path).expect("Failed to create a sample configuration file");
         println!(
-            "Configuration file not found at {}, I'll create a default one for you. Please edit it and restart the service.",
+            "Configuration file not found at {}, I'll create a default one for you. Please edit it and start the service.",
             config_path.display()
         );
         std::process::exit(0)
@@ -37,12 +37,22 @@ fn main() {
     // Load the configuration
     let config_content =
         std::fs::read_to_string(&config_path).expect("Failed to read the configuration file");
-    let config: rad_tools_dcm_file_sort::Config =
+    let config: rad_tools_dcm_file_sort::Configs =
         toml::from_str(&config_content).expect("Failed to parse the configuration file");
     let config = Arc::new(config);
 
-    let mut workers = Vec::new();
+    // Create the necessary directories
+    for config in &config.configs {
+        if let Err(e) = config.create_dirs() {
+            error!(
+                "Failed to create directories for config {:?}: {}",
+                config, e
+            );
+            std::process::exit(1);
+        }
+    }
 
+    let mut workers = Vec::new();
     let result = windows_services::Service::new()
         .can_stop()
         .run(|_service, command| {
@@ -50,15 +60,16 @@ fn main() {
 
             match command {
                 Command::Start => {
-                    let (tx, rx) = std::sync::mpsc::channel();
-                    let config = Arc::clone(&config);
-                    let t = thread::spawn(move || {
-                        // Load the configuration
-                        // let config = rad_tools_dcm_file_sort::Config::
-                        // Start the internal service
-                        run_service(&config, rx).expect("Service failed");
-                    });
-                    workers.push((tx, t));
+                    for config in &config.configs {
+                        let (tx, rx) = std::sync::mpsc::channel();
+                        // Clone the configuration to move into the thread
+                        let config = Arc::new(config.clone());
+                        let t = thread::spawn(move || {
+                            // Start the internal service
+                            run_service(&config, rx).expect("Service failed");
+                        });
+                        workers.push((tx, t));
+                    }
                 }
                 Command::Stop => {
                     for (tx, _) in &workers {
@@ -78,12 +89,7 @@ fn main() {
                 Command::Resume => {
                     debug!("Resume command is not implemented for this service.");
                 }
-                Command::Extended(ec) => {
-                    trace!(
-                        "Extended command {:?} is not implemented for this service.",
-                        ec
-                    );
-                }
+                Command::Extended(_ec) => {}
             }
         });
 

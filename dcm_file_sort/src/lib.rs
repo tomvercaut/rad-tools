@@ -6,7 +6,7 @@ use crate::path_gen::{
     DicomDirPathGeneratorFactory, SortedDirPathGenerator, SortedPathGeneratorError,
 };
 pub use cli::Cli;
-pub use config::{Config, create_sample_config};
+pub use config::{Config, Configs, create_sample_configs};
 #[allow(unused_imports)]
 use dicom_core::chrono::Datelike;
 use dicom_core::chrono::NaiveDate;

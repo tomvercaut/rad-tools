@@ -114,23 +114,51 @@ impl TryFrom<Cli> for Config {
     }
 }
 
-pub fn create_sample_config<P>(p: P) -> crate::Result<()>
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub struct Configs {
+    pub configs: Vec<Config>,
+}
+
+impl Configs {
+    pub fn create_dirs(&self) -> Result<(), std::io::Error> {
+        for config in &self.configs {
+            config.create_dirs()?;
+        }
+        Ok(())
+    }
+}
+
+pub fn create_sample_configs<P>(p: P) -> crate::Result<()>
 where
     P: AsRef<std::path::Path>,
 {
-    let config = Config {
+    let config1 = Config {
         paths: Paths {
-            input_dir: PathBuf::from("input"),
-            output_dir: PathBuf::from("output"),
-            unknown_dir: PathBuf::from("unknown"),
+            input_dir: PathBuf::from("input1"),
+            output_dir: PathBuf::from("output1"),
+            unknown_dir: PathBuf::from("unknown1"),
         },
         path_gens: PathGenerators {
             dicom: DicomPathGeneratorType::Uzg,
         },
         other: Default::default(),
     };
+    let config2 = Config {
+        paths: Paths {
+            input_dir: PathBuf::from("input2"),
+            output_dir: PathBuf::from("output2"),
+            unknown_dir: PathBuf::from("unknown2"),
+        },
+        path_gens: PathGenerators {
+            dicom: DicomPathGeneratorType::Uzg,
+        },
+        other: Default::default(),
+    };
+    let configs = Configs {
+        configs: vec![config1, config2],
+    };
     let p = p.as_ref();
-    let config_content = toml::to_string_pretty(&config)?;
+    let config_content = toml::to_string_pretty(&configs)?;
     std::fs::write(p, config_content)?;
     Ok(())
 }
